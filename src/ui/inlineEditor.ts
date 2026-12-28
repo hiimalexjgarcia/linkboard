@@ -6,6 +6,7 @@
 import { Note, NOTE_VALIDATION, validateNote } from '../notes/model';
 import { NoteStore } from '../notes/store';
 import { findNoteElement, focusNoteControl, getNotesContainer } from './dom';
+import { listenForOutsideTap } from './gestures';
 
 export interface EditDraft {
   id: string;
@@ -28,14 +29,27 @@ export interface InlineEditorDeps {
 export interface InlineEditorController {
   getDraft: () => EditDraft | null;
   start: (note: Note) => void;
-  commit: () => CommitResult;
+  commit: (options?: { restoreFocus?: boolean }) => CommitResult;
   end: () => void;
   mount: (noteEl: HTMLElement, draft: EditDraft, restoreFocus: boolean) => void;
   hasUnsavedDraft: () => boolean;
+  destroy: () => void;
 }
 
 const EDIT_ERROR_CLASS = 'note-edit-error';
 const EDIT_INPUTS = '.note-title-input, .note-body-input';
+
+const isInsideEditingNote = (target: EventTarget | null): boolean =>
+  target instanceof Element && !!target.closest('.note-editing');
+
+const isHandledControl = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  !!target.closest(
+    '#notes .note-actions, #addNoteBtn, #copyLinkBtn, #clearCompletedBtn, #showCompletedCheckbox, .notes-toolbar-label',
+  );
+
+const isInteractiveElement = (target: EventTarget | null): boolean =>
+  target instanceof Element && !!target.closest('button, input, textarea, select, label, a');
 
 const clearEditError = (noteEl: HTMLElement): void => {
   noteEl.querySelector(`.${EDIT_ERROR_CLASS}`)?.remove();
@@ -171,7 +185,11 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
     }
   };
 
-  const saveInlineEdit = (noteEl: HTMLElement, id: string): boolean => {
+  const saveInlineEdit = (
+    noteEl: HTMLElement,
+    id: string,
+    { restoreFocus = true }: { restoreFocus?: boolean } = {},
+  ): boolean => {
     const titleInput = noteEl.querySelector<HTMLInputElement>('.note-title-input');
     const bodyInput = noteEl.querySelector<HTMLTextAreaElement>('.note-body-input');
     const title = titleInput?.value.trim() || '';
@@ -226,12 +244,14 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       return false;
     }
 
-    focusNoteControl(id);
+    if (restoreFocus) {
+      focusNoteControl(id);
+    }
 
     return true;
   };
 
-  const commit = (): CommitResult => {
+  const commit = ({ restoreFocus = false }: { restoreFocus?: boolean } = {}): CommitResult => {
     if (!editDraft) {
       return 'none';
     }
@@ -245,8 +265,16 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       return 'none';
     }
 
-    return saveInlineEdit(noteEl, editDraft.id) ? 'saved' : 'invalid';
+    return saveInlineEdit(noteEl, editDraft.id, { restoreFocus }) ? 'saved' : 'invalid';
   };
+
+  const cleanupOutsideTap = listenForOutsideTap({
+    getActiveId: () => editDraft?.id ?? null,
+    isInside: isInsideEditingNote,
+    isInteractive: isInteractiveElement,
+    isHandledControl,
+    onOutsideTap: () => commit({ restoreFocus: false }),
+  });
 
   return {
     getDraft: (): EditDraft | null => editDraft,
@@ -298,5 +326,7 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
 
       return draft.title !== saved.title || draft.body !== saved.body;
     },
+
+    destroy: cleanupOutsideTap,
   };
 };

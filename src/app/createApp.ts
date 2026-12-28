@@ -86,6 +86,8 @@ export const createApp = (store: NoteStore): App => {
       cleanupToolbar();
       draftGuard.destroy();
       undo.destroy();
+      board.destroy();
+      editor.destroy();
       editor.end();
       warnings.destroy();
       window.removeEventListener('hashchange', urlSync.handleHashChange, false);

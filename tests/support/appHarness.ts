@@ -89,6 +89,22 @@ export const typeKey = (
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }));
 };
 
+export const fireTap = (target: EventTarget, clientX = 20, clientY = 20): void => {
+  (['pointerdown', 'pointerup'] as const).forEach((type) => {
+    const event = new Event(type, { bubbles: true }) as Event & {
+      clientX: number;
+      clientY: number;
+      pointerType: string;
+      button: number;
+    };
+    event.clientX = clientX;
+    event.clientY = clientY;
+    event.pointerType = 'touch';
+    event.button = 0;
+    target.dispatchEvent(event);
+  });
+};
+
 export const fireBeforeUnload = (): Event => {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);

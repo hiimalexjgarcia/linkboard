@@ -4,6 +4,54 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-28
+
+### Changed
+
+- Extracted reusable outside-tap and double-activate pointer gesture helpers
+  into `src/ui/gestures.ts` with colocated unit tests.
+- Simplified `noteActions`, `board`, `inlineEditor`, `warnings`, `app.css`, and
+  the integration test harness to remove duplicated DOM, CSS, and guard logic.
+
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Clicking or tapping away from an active inline editor now saves the note
+  automatically without stealing focus from the clicked control. Invalid
+  drafts keep the editor open with their validation error.
+- Double-clicking (desktop) or double-tapping (mobile) a note's title or body
+  now enters inline edit mode, with `touch-action: manipulation` on `.note`
+  to prevent browser double-tap zoom.
+
+## [0.3.5] - 2026-12-28
+
+### Changed
+
+- Reconciled UX/UI inconsistencies across desktop and mobile viewports:
+  - Moved `.note-actions` into normal document flow above the note title so
+    action icons no longer overlap long titles or inline-edit inputs.
+  - Balanced `.note-complete-checkbox` sizing, added `:focus-visible` outlines
+    and pointer cursors to checkboxes, and softened `.note-completed-overlay`
+    opacity so completed note text remains legible.
+  - Stabilized inline editing by removing card tilt/scale on `.note-editing`
+    and adding subtle input backgrounds and borders.
+  - Converted `#urlWarning` and `#decodeWarning` into in-flow banners inside
+    `<main class="container">` so they no longer cover the toolbar on mobile
+    or desktop.
+  - Added responsive toolbar clearance for the GitHub ribbon at `<= 1400px`,
+    hid the ribbon at `<= 768px`, and made the search input full-width on
+    mobile (`<= 640px`) without hover scale overflow.
+  - Fixed `.undo-toast` width on mobile (`width: max-content; max-width: calc(100vw - 2rem)`).
+  - Updated `Add Note` → `Add note` and search placeholder `🔍` →
+    `Search notes…`, gave `#copyLinkBtn` a fixed `min-width`, and disabled
+    `#clearCompletedBtn` when no completed notes exist.
+
+### Fixed
+
+- Rapidly clicking "Copy link" no longer leaves the button label stuck on
+  "Copied!".
+
 ## [0.3.4] - 2026-11-13
 
 ### Fixed

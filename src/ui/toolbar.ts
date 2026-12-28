@@ -3,7 +3,7 @@
  * visibility, and keyboard shortcuts.
  */
 
-import { getSearchInput, getShowCompletedCheckbox } from './dom';
+import { getClearCompletedButton, getSearchInput, getShowCompletedCheckbox } from './dom';
 import type { BoardController } from './board';
 import type { CommitResult } from './inlineEditor';
 
@@ -72,6 +72,7 @@ export const createToolbar = (deps: ToolbarDeps): ToolbarCleanup => {
 
   const copyBtn = document.getElementById('copyLinkBtn') as HTMLButtonElement | null;
   if (copyBtn) {
+    const defaultLabel = copyBtn.textContent ?? 'Copy link';
     const onCopy = async (): Promise<void> => {
       // A copy action must not capture the previous saved state. Commit the
       // open draft first; an invalid draft keeps the editor and its error.
@@ -85,10 +86,12 @@ export const createToolbar = (deps: ToolbarDeps): ToolbarCleanup => {
       const url = deps.buildShareUrl();
       try {
         await navigator.clipboard.writeText(url);
-        const original = copyBtn.textContent;
+        if (labelTimer !== null) {
+          window.clearTimeout(labelTimer);
+        }
         copyBtn.textContent = 'Copied!';
         labelTimer = window.setTimeout(() => {
-          copyBtn.textContent = original;
+          copyBtn.textContent = defaultLabel;
           labelTimer = null;
         }, 1500);
       } catch {
@@ -102,7 +105,7 @@ export const createToolbar = (deps: ToolbarDeps): ToolbarCleanup => {
   }
 
   const showCompleted = getShowCompletedCheckbox();
-  const clearBtn = document.getElementById('clearCompletedBtn') as HTMLButtonElement | null;
+  const clearBtn = getClearCompletedButton();
 
   const syncClearCompletedVisibility = (): void => {
     if (!clearBtn) {

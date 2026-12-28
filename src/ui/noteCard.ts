@@ -7,7 +7,7 @@ import { Note, NoteColor } from '../notes/model';
 export interface NoteCardActions {
   onDelete: () => void;
   onEdit?: () => void;
-  onToggleComplete?: () => void;
+  onToggleComplete?: () => boolean | void;
   onPin?: () => void;
   onCycleColor?: () => void;
 }
@@ -76,7 +76,11 @@ export const createNoteCard = (note: Note, actionsConfig: NoteCardActions): HTML
       'aria-label',
       note.completed ? 'Mark note as not completed' : 'Mark note as completed',
     );
-    checkbox.addEventListener('change', onToggleComplete);
+    checkbox.addEventListener('change', () => {
+      if (onToggleComplete() === false) {
+        checkbox.checked = !!note.completed;
+      }
+    });
     actions.appendChild(checkbox);
   }
 
