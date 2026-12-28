@@ -18,6 +18,9 @@ export const clearSearchInput = (): void => {
 export const getShowCompletedCheckbox = (): HTMLInputElement | null =>
   document.getElementById('showCompletedCheckbox') as HTMLInputElement | null;
 
+export const getClearCompletedButton = (): HTMLButtonElement | null =>
+  document.getElementById('clearCompletedBtn') as HTMLButtonElement | null;
+
 export const isShowCompletedChecked = (): boolean =>
   !!getShowCompletedCheckbox()?.checked;
 

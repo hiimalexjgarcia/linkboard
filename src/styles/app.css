@@ -97,7 +97,8 @@ textarea {
     user-select: none;
 }
 
-#showCompletedCheckbox {
+#showCompletedCheckbox,
+.note-complete-checkbox {
     cursor: pointer;
     accent-color: #0d6efd;
 }
@@ -354,11 +355,9 @@ input[type="search"] {
 }
 
 .note-complete-checkbox {
-    cursor: pointer;
     margin: 0 0.15rem 0 0;
     width: 18px;
     height: 18px;
-    accent-color: #0d6efd;
 }
 
 .note-completed-overlay {
@@ -407,27 +406,25 @@ input[type="search"] {
     color: #b71c1c;
 }
 
-.note-title-input {
-    width: 100%;
-    font-weight: bold;
-    margin-bottom: 0.5rem;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 0.25rem;
-    padding: 0.2rem 0.35rem;
-    background: rgba(255, 255, 255, 0.4);
-    font-size: 1rem;
-    font-family: inherit;
-}
-
+.note-title-input,
 .note-body-input {
     width: 100%;
     border: 1px solid rgba(0, 0, 0, 0.15);
     border-radius: 0.25rem;
     padding: 0.2rem 0.35rem;
     background: rgba(255, 255, 255, 0.4);
+    font-family: inherit;
+}
+
+.note-title-input {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.note-body-input {
     resize: vertical;
     font-size: 0.9rem;
-    font-family: inherit;
     min-height: 60px;
 }
 

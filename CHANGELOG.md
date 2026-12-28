@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-28
+
+### Changed
+
+- Extracted reusable outside-tap and double-activate pointer gesture helpers
+  into `src/ui/gestures.ts` with colocated unit tests.
+- Simplified `noteActions`, `board`, `inlineEditor`, `warnings`, `app.css`, and
+  the integration test harness to remove duplicated DOM, CSS, and guard logic.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

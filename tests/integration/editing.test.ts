@@ -3,6 +3,7 @@ import {
   byId,
   cleanupApp,
   fireBeforeUnload,
+  fireTap,
   hashFor,
   loadApp,
   makeNote,
@@ -410,32 +411,6 @@ describe('inline editing', () => {
       makeNote({ id: 'a', title: 'First' }),
       makeNote({ id: 'b', title: 'Second' }),
     ]));
-
-    const fireTap = (target: Element, clientX = 20, clientY = 20): void => {
-      const down = new Event('pointerdown', { bubbles: true }) as Event & {
-        clientX: number;
-        clientY: number;
-        pointerType: string;
-        button: number;
-      };
-      down.clientX = clientX;
-      down.clientY = clientY;
-      down.pointerType = 'touch';
-      down.button = 0;
-      target.dispatchEvent(down);
-
-      const up = new Event('pointerup', { bubbles: true }) as Event & {
-        clientX: number;
-        clientY: number;
-        pointerType: string;
-        button: number;
-      };
-      up.clientX = clientX;
-      up.clientY = clientY;
-      up.pointerType = 'touch';
-      up.button = 0;
-      target.dispatchEvent(up);
-    };
 
     const bodyA = noteEl('a')?.querySelector('.note-body') as HTMLElement;
     fireTap(bodyA);

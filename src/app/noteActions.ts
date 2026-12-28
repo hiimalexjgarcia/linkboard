@@ -34,11 +34,17 @@ export interface NoteActionsController {
 export const createNoteActions = (deps: NoteActionsDeps): NoteActionsController => {
   const { store, editor, undo } = deps;
 
-  const applyChange = (note: Note, changes: Partial<Note>): void => {
+  const commitAndApplyChange = (note: Note, changes: Partial<Note>): boolean => {
+    if (editor.commit() === 'invalid') {
+      return false;
+    }
+
     const result = store.updateNote({ ...note, ...changes });
     if (!result.ok && result.reason === 'budget') {
       deps.onBudgetExceeded();
     }
+
+    return true;
   };
 
   return {
@@ -100,27 +106,15 @@ export const createNoteActions = (deps: NoteActionsDeps): NoteActionsController 
       undo.show(`${formatNotesCount(completed.length)} cleared.`);
     },
 
-    toggleCompleted: (note: Note): boolean => {
-      if (editor.commit() === 'invalid') {
-        return false;
-      }
-      applyChange(note, { completed: !note.completed });
-
-      return true;
-    },
+    toggleCompleted: (note: Note): boolean =>
+      commitAndApplyChange(note, { completed: !note.completed }),
 
     togglePinned: (note: Note): void => {
-      if (editor.commit() === 'invalid') {
-        return;
-      }
-      applyChange(note, { pinned: !note.pinned });
+      commitAndApplyChange(note, { pinned: !note.pinned });
     },
 
     cycleNoteColor: (note: Note): void => {
-      if (editor.commit() === 'invalid') {
-        return;
-      }
-      applyChange(note, { color: cycleColor(note.color) });
+      commitAndApplyChange(note, { color: cycleColor(note.color) });
     },
   };
 };

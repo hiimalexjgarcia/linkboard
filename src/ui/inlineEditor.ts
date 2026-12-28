@@ -6,6 +6,7 @@
 import { Note, NOTE_VALIDATION, validateNote } from '../notes/model';
 import { NoteStore } from '../notes/store';
 import { findNoteElement, focusNoteControl, getNotesContainer } from './dom';
+import { listenForOutsideTap } from './gestures';
 
 export interface EditDraft {
   id: string;
@@ -37,7 +38,6 @@ export interface InlineEditorController {
 
 const EDIT_ERROR_CLASS = 'note-edit-error';
 const EDIT_INPUTS = '.note-title-input, .note-body-input';
-const CLICK_AWAY_MOVE_TOLERANCE_PX = 10;
 
 const isInsideEditingNote = (target: EventTarget | null): boolean =>
   target instanceof Element && !!target.closest('.note-editing');
@@ -268,50 +268,13 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
     return saveInlineEdit(noteEl, editDraft.id, { restoreFocus }) ? 'saved' : 'invalid';
   };
 
-  let outsidePointerDown: { x: number; y: number; noteId: string } | null = null;
-
-  const onPointerDown = (event: PointerEvent): void => {
-    if (!editDraft || isInsideEditingNote(event.target) || isInteractiveElement(event.target)) {
-      outsidePointerDown = null;
-
-      return;
-    }
-
-    outsidePointerDown = {
-      x: event.clientX,
-      y: event.clientY,
-      noteId: editDraft.id,
-    };
-  };
-
-  const onPointerUp = (event: PointerEvent): void => {
-    const down = outsidePointerDown;
-    outsidePointerDown = null;
-    if (!down || editDraft?.id !== down.noteId) {
-      return;
-    }
-
-    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) < CLICK_AWAY_MOVE_TOLERANCE_PX) {
-      commit({ restoreFocus: false });
-    }
-  };
-
-  const onPointerCancel = (): void => {
-    outsidePointerDown = null;
-  };
-
-  const onDocumentClick = (event: MouseEvent): void => {
-    if (!editDraft || isInsideEditingNote(event.target) || isHandledControl(event.target)) {
-      return;
-    }
-
-    commit({ restoreFocus: false });
-  };
-
-  document.addEventListener('pointerdown', onPointerDown);
-  document.addEventListener('pointerup', onPointerUp);
-  document.addEventListener('pointercancel', onPointerCancel);
-  document.addEventListener('click', onDocumentClick, true);
+  const cleanupOutsideTap = listenForOutsideTap({
+    getActiveId: () => editDraft?.id ?? null,
+    isInside: isInsideEditingNote,
+    isInteractive: isInteractiveElement,
+    isHandledControl,
+    onOutsideTap: () => commit({ restoreFocus: false }),
+  });
 
   return {
     getDraft: (): EditDraft | null => editDraft,
@@ -364,12 +327,6 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       return draft.title !== saved.title || draft.body !== saved.body;
     },
 
-    destroy: (): void => {
-      outsidePointerDown = null;
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('pointercancel', onPointerCancel);
-      document.removeEventListener('click', onDocumentClick, true);
-    },
+    destroy: cleanupOutsideTap,
   };
 };

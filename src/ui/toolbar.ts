@@ -3,7 +3,7 @@
  * visibility, and keyboard shortcuts.
  */
 
-import { getSearchInput, getShowCompletedCheckbox } from './dom';
+import { getClearCompletedButton, getSearchInput, getShowCompletedCheckbox } from './dom';
 import type { BoardController } from './board';
 import type { CommitResult } from './inlineEditor';
 
@@ -105,7 +105,7 @@ export const createToolbar = (deps: ToolbarDeps): ToolbarCleanup => {
   }
 
   const showCompleted = getShowCompletedCheckbox();
-  const clearBtn = document.getElementById('clearCompletedBtn') as HTMLButtonElement | null;
+  const clearBtn = getClearCompletedButton();
 
   const syncClearCompletedVisibility = (): void => {
     if (!clearBtn) {

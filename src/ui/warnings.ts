@@ -47,6 +47,9 @@ export interface WarningsController {
   destroy: () => void;
 }
 
+const getWarningHost = (): HTMLElement =>
+  document.querySelector<HTMLElement>('main.container') ?? document.body;
+
 const showUrlWarning = (message: string): void => {
   let warning = document.getElementById(URL_WARNING_ID);
   if (!warning) {
@@ -55,7 +58,7 @@ const showUrlWarning = (message: string): void => {
     warning.className = 'url-warning';
     warning.setAttribute('role', 'status');
     warning.setAttribute('aria-live', 'polite');
-    (document.querySelector('main.container') ?? document.body).prepend(warning);
+    getWarningHost().prepend(warning);
   }
   if (warning.textContent !== message) {
     warning.textContent = message;
@@ -109,7 +112,7 @@ export const createWarnings = (): WarningsController => {
         warning.id = DECODE_WARNING_ID;
         warning.className = 'url-warning decode-warning';
         warning.setAttribute('role', 'alert');
-        (document.querySelector('main.container') ?? document.body).prepend(warning);
+        getWarningHost().prepend(warning);
       }
 
       warning.innerHTML = '';
