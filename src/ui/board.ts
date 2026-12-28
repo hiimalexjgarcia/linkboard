@@ -28,7 +28,7 @@ export interface BoardController {
 
 const getEmptyStateMessage = (total: number, query: string): string => {
   if (total === 0) {
-    return 'No notes yet — click “Add Note” to create one.';
+    return 'No notes yet — click “Add note” to create one.';
   }
   if (query) {
     return `No notes match “${query}”.`;
@@ -42,9 +42,14 @@ export const createBoard = (deps: BoardDeps): BoardController => {
   const selectVisibleNotes = createVisibleNotesSelector();
 
   const updateNotesCount = (visibleCount: number): void => {
+    const notes = store.getNotes();
     const countElement = document.getElementById('notesDisplayCount');
     if (countElement) {
-      countElement.textContent = formatNotesCount(visibleCount, store.getNotes().length);
+      countElement.textContent = formatNotesCount(visibleCount, notes.length);
+    }
+    const clearBtn = document.getElementById('clearCompletedBtn') as HTMLButtonElement | null;
+    if (clearBtn) {
+      clearBtn.disabled = !notes.some((note) => note.completed);
     }
   };
 

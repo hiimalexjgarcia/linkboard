@@ -55,7 +55,7 @@ const showUrlWarning = (message: string): void => {
     warning.className = 'url-warning';
     warning.setAttribute('role', 'status');
     warning.setAttribute('aria-live', 'polite');
-    document.body.appendChild(warning);
+    (document.querySelector('main.container') ?? document.body).prepend(warning);
   }
   if (warning.textContent !== message) {
     warning.textContent = message;
@@ -109,7 +109,7 @@ export const createWarnings = (): WarningsController => {
         warning.id = DECODE_WARNING_ID;
         warning.className = 'url-warning decode-warning';
         warning.setAttribute('role', 'alert');
-        document.body.appendChild(warning);
+        (document.querySelector('main.container') ?? document.body).prepend(warning);
       }
 
       warning.innerHTML = '';

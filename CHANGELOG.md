@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-28
+
+### Changed
+
+- Reconciled UX/UI inconsistencies across desktop and mobile viewports:
+  - Moved `.note-actions` into normal document flow above the note title so
+    action icons no longer overlap long titles or inline-edit inputs.
+  - Balanced `.note-complete-checkbox` sizing, added `:focus-visible` outlines
+    and pointer cursors to checkboxes, and softened `.note-completed-overlay`
+    opacity so completed note text remains legible.
+  - Stabilized inline editing by removing card tilt/scale on `.note-editing`
+    and adding subtle input backgrounds and borders.
+  - Converted `#urlWarning` and `#decodeWarning` into in-flow banners inside
+    `<main class="container">` so they no longer cover the toolbar on mobile
+    or desktop.
+  - Added responsive toolbar clearance for the GitHub ribbon at `<= 1400px`,
+    hid the ribbon at `<= 768px`, and made the search input full-width on
+    mobile (`<= 640px`) without hover scale overflow.
+  - Fixed `.undo-toast` width on mobile (`width: max-content; max-width: calc(100vw - 2rem)`).
+  - Updated `Add Note` → `Add note` and search placeholder `🔍` →
+    `Search notes…`, gave `#copyLinkBtn` a fixed `min-width`, and disabled
+    `#clearCompletedBtn` when no completed notes exist.
+
+### Fixed
+
+- Rapidly clicking "Copy link" no longer leaves the button label stuck on
+  "Copied!".
+
 ## [0.3.4] - 2026-11-13
 
 ### Fixed

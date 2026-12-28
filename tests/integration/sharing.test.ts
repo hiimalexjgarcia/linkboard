@@ -41,6 +41,35 @@ describe('copy link', () => {
     }
   });
 
+  it('restores the Copy link label after rapid repeated clicks', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    loadApp(hashFor([makeNote({ id: 'a' })]));
+    jest.useFakeTimers();
+
+    try {
+      const btn = byId<HTMLButtonElement>('copyLinkBtn');
+      btn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(btn.textContent).toBe('Copied!');
+
+      jest.advanceTimersByTime(500);
+      btn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(btn.textContent).toBe('Copied!');
+
+      jest.advanceTimersByTime(1500);
+      expect(btn.textContent).toBe('Copy link');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('commits an open draft before copying the link', async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {

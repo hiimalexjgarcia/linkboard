@@ -154,6 +154,21 @@ describe('clear completed', () => {
     expect(store.getNotes().map((n) => n.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('disables Clear completed when there are no completed notes and enables it when one exists', () => {
+    loadApp(hashFor([makeNote({ id: 'a', title: 'Active' })]));
+
+    const checkbox = byId<HTMLInputElement>('showCompletedCheckbox');
+    const clearBtn = byId<HTMLButtonElement>('clearCompletedBtn');
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+
+    expect(clearBtn.hidden).toBe(false);
+    expect(clearBtn.disabled).toBe(true);
+
+    (noteEl('a')?.querySelector('.note-complete-checkbox') as HTMLInputElement).click();
+    expect(clearBtn.disabled).toBe(false);
+  });
+
   it('does nothing when there are no completed notes to clear', () => {
     const { store } = loadApp(hashFor([makeNote({ id: 'a', title: 'Active' })]));
 
