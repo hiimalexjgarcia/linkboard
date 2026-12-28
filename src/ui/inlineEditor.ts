@@ -28,14 +28,28 @@ export interface InlineEditorDeps {
 export interface InlineEditorController {
   getDraft: () => EditDraft | null;
   start: (note: Note) => void;
-  commit: () => CommitResult;
+  commit: (options?: { restoreFocus?: boolean }) => CommitResult;
   end: () => void;
   mount: (noteEl: HTMLElement, draft: EditDraft, restoreFocus: boolean) => void;
   hasUnsavedDraft: () => boolean;
+  destroy: () => void;
 }
 
 const EDIT_ERROR_CLASS = 'note-edit-error';
 const EDIT_INPUTS = '.note-title-input, .note-body-input';
+const CLICK_AWAY_MOVE_TOLERANCE_PX = 10;
+
+const isInsideEditingNote = (target: EventTarget | null): boolean =>
+  target instanceof Element && !!target.closest('.note-editing');
+
+const isHandledControl = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  !!target.closest(
+    '#notes .note-actions, #addNoteBtn, #copyLinkBtn, #clearCompletedBtn, #showCompletedCheckbox, .notes-toolbar-label',
+  );
+
+const isInteractiveElement = (target: EventTarget | null): boolean =>
+  target instanceof Element && !!target.closest('button, input, textarea, select, label, a');
 
 const clearEditError = (noteEl: HTMLElement): void => {
   noteEl.querySelector(`.${EDIT_ERROR_CLASS}`)?.remove();
@@ -171,7 +185,11 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
     }
   };
 
-  const saveInlineEdit = (noteEl: HTMLElement, id: string): boolean => {
+  const saveInlineEdit = (
+    noteEl: HTMLElement,
+    id: string,
+    { restoreFocus = true }: { restoreFocus?: boolean } = {},
+  ): boolean => {
     const titleInput = noteEl.querySelector<HTMLInputElement>('.note-title-input');
     const bodyInput = noteEl.querySelector<HTMLTextAreaElement>('.note-body-input');
     const title = titleInput?.value.trim() || '';
@@ -226,12 +244,14 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       return false;
     }
 
-    focusNoteControl(id);
+    if (restoreFocus) {
+      focusNoteControl(id);
+    }
 
     return true;
   };
 
-  const commit = (): CommitResult => {
+  const commit = ({ restoreFocus = false }: { restoreFocus?: boolean } = {}): CommitResult => {
     if (!editDraft) {
       return 'none';
     }
@@ -245,8 +265,53 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       return 'none';
     }
 
-    return saveInlineEdit(noteEl, editDraft.id) ? 'saved' : 'invalid';
+    return saveInlineEdit(noteEl, editDraft.id, { restoreFocus }) ? 'saved' : 'invalid';
   };
+
+  let outsidePointerDown: { x: number; y: number; noteId: string } | null = null;
+
+  const onPointerDown = (event: PointerEvent): void => {
+    if (!editDraft || isInsideEditingNote(event.target) || isInteractiveElement(event.target)) {
+      outsidePointerDown = null;
+
+      return;
+    }
+
+    outsidePointerDown = {
+      x: event.clientX,
+      y: event.clientY,
+      noteId: editDraft.id,
+    };
+  };
+
+  const onPointerUp = (event: PointerEvent): void => {
+    const down = outsidePointerDown;
+    outsidePointerDown = null;
+    if (!down || editDraft?.id !== down.noteId) {
+      return;
+    }
+
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) < CLICK_AWAY_MOVE_TOLERANCE_PX) {
+      commit({ restoreFocus: false });
+    }
+  };
+
+  const onPointerCancel = (): void => {
+    outsidePointerDown = null;
+  };
+
+  const onDocumentClick = (event: MouseEvent): void => {
+    if (!editDraft || isInsideEditingNote(event.target) || isHandledControl(event.target)) {
+      return;
+    }
+
+    commit({ restoreFocus: false });
+  };
+
+  document.addEventListener('pointerdown', onPointerDown);
+  document.addEventListener('pointerup', onPointerUp);
+  document.addEventListener('pointercancel', onPointerCancel);
+  document.addEventListener('click', onDocumentClick, true);
 
   return {
     getDraft: (): EditDraft | null => editDraft,
@@ -297,6 +362,14 @@ export const createInlineEditor = (deps: InlineEditorDeps): InlineEditorControll
       }
 
       return draft.title !== saved.title || draft.body !== saved.body;
+    },
+
+    destroy: (): void => {
+      outsidePointerDown = null;
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('pointercancel', onPointerCancel);
+      document.removeEventListener('click', onDocumentClick, true);
     },
   };
 };

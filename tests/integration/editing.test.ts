@@ -304,7 +304,7 @@ describe('inline editing', () => {
     expect(document.querySelector('.note-edit-error')).not.toBeNull();
   });
 
-  it('preserves an in-progress edit when another note changes', () => {
+  it('preserves an in-progress edit when another note changes programmatically', () => {
     const { store } = loadApp(hashFor([
       makeNote({ id: 'a', title: 'First' }),
       makeNote({ id: 'b', title: 'Second' }),
@@ -315,13 +315,143 @@ describe('inline editing', () => {
     titleInput.value = 'Draft title';
     titleInput.dispatchEvent(new Event('input'));
 
-    (noteEl('b')?.querySelector('.note-complete-checkbox') as HTMLInputElement).click();
+    store.updateNote({ ...makeNote({ id: 'b', title: 'Second', completed: true }) });
 
     const restored = document.querySelector('.note-title-input') as HTMLInputElement;
     expect(restored).not.toBeNull();
     expect(restored.value).toBe('Draft title');
     // The draft has not been committed to state yet.
     expect(store.getNotes().find((n) => n.id === 'a')?.title).toBe('First');
+  });
+
+  it('saves an active edit when clicking away on blank space without stealing focus', () => {
+    const { store } = loadApp(hashFor([makeNote({ id: 'a', title: 'Before' })]));
+
+    (noteEl('a')?.querySelector('.note-edit') as HTMLButtonElement).click();
+    const titleInput = document.querySelector('.note-title-input') as HTMLInputElement;
+    titleInput.value = 'After click away';
+    titleInput.dispatchEvent(new Event('input'));
+
+    document.body.click();
+
+    expect(store.getNotes()[0].title).toBe('After click away');
+    expect(document.querySelector('.note-title-input')).toBeNull();
+    expect(document.activeElement).not.toBe(noteEl('a')?.querySelector('.note-edit'));
+  });
+
+  it('keeps the editor open with an error when clicking away with an invalid title', () => {
+    const { store } = loadApp(hashFor([makeNote({ id: 'a', title: 'Before' })]));
+
+    (noteEl('a')?.querySelector('.note-edit') as HTMLButtonElement).click();
+    const titleInput = document.querySelector('.note-title-input') as HTMLInputElement;
+    titleInput.value = '   ';
+    titleInput.dispatchEvent(new Event('input'));
+
+    document.body.click();
+
+    expect(store.getNotes()[0].title).toBe('Before');
+    expect(document.querySelector('.note-title-input')).not.toBeNull();
+    expect(document.querySelector('.note-edit-error')?.textContent).toContain('title');
+  });
+
+  it('commits an active edit when clicking another note action and blocks invalid drafts', () => {
+    const { store } = loadApp(hashFor([
+      makeNote({ id: 'a', title: 'First' }),
+      makeNote({ id: 'b', title: 'Second' }),
+    ]));
+
+    (noteEl('a')?.querySelector('.note-edit') as HTMLButtonElement).click();
+    const titleInput = document.querySelector('.note-title-input') as HTMLInputElement;
+    titleInput.value = '';
+    titleInput.dispatchEvent(new Event('input'));
+
+    const checkboxB = noteEl('b')?.querySelector('.note-complete-checkbox') as HTMLInputElement;
+    checkboxB.click();
+
+    expect(checkboxB.checked).toBe(false);
+    expect(store.getNotes().find((n) => n.id === 'b')?.completed).toBeFalsy();
+    expect(document.querySelector('.note-edit-error')).not.toBeNull();
+
+    titleInput.value = 'Saved first';
+    titleInput.dispatchEvent(new Event('input'));
+    checkboxB.click();
+
+    expect(store.getNotes().find((n) => n.id === 'a')?.title).toBe('Saved first');
+    expect(store.getNotes().find((n) => n.id === 'b')?.completed).toBe(true);
+    expect(document.querySelector('.note-title-input')).toBeNull();
+  });
+
+  it('enters inline edit mode when double-clicking a note title or body', () => {
+    loadApp(hashFor([makeNote({ id: 'a', title: 'Double click me', body: 'Body text' })]));
+
+    const titleEl = noteEl('a')?.querySelector('.note-title') as HTMLElement;
+    titleEl.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+    expect(noteEl('a')?.querySelector('.note-title-input')).not.toBeNull();
+
+    (document.querySelector('button[aria-label="Cancel edit"]') as HTMLButtonElement).click();
+    const bodyEl = noteEl('a')?.querySelector('.note-body') as HTMLElement;
+    bodyEl.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+    expect(noteEl('a')?.querySelector('.note-title-input')).not.toBeNull();
+  });
+
+  it('does not enter edit mode when double-clicking a note action button', () => {
+    loadApp(hashFor([makeNote({ id: 'a', title: 'Stay viewing', color: 'yellow' })]));
+
+    const colorBtn = noteEl('a')?.querySelector('.note-color') as HTMLButtonElement;
+    colorBtn.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+    expect(noteEl('a')?.querySelector('.note-title-input')).toBeNull();
+  });
+
+  it('enters edit mode on two rapid taps and saves the first note when double-tapping another', () => {
+    const { store } = loadApp(hashFor([
+      makeNote({ id: 'a', title: 'First' }),
+      makeNote({ id: 'b', title: 'Second' }),
+    ]));
+
+    const fireTap = (target: Element, clientX = 20, clientY = 20): void => {
+      const down = new Event('pointerdown', { bubbles: true }) as Event & {
+        clientX: number;
+        clientY: number;
+        pointerType: string;
+        button: number;
+      };
+      down.clientX = clientX;
+      down.clientY = clientY;
+      down.pointerType = 'touch';
+      down.button = 0;
+      target.dispatchEvent(down);
+
+      const up = new Event('pointerup', { bubbles: true }) as Event & {
+        clientX: number;
+        clientY: number;
+        pointerType: string;
+        button: number;
+      };
+      up.clientX = clientX;
+      up.clientY = clientY;
+      up.pointerType = 'touch';
+      up.button = 0;
+      target.dispatchEvent(up);
+    };
+
+    const bodyA = noteEl('a')?.querySelector('.note-body') as HTMLElement;
+    fireTap(bodyA);
+    fireTap(bodyA);
+
+    const inputA = noteEl('a')?.querySelector('.note-title-input') as HTMLInputElement;
+    expect(inputA).not.toBeNull();
+    inputA.value = 'Edited A';
+    inputA.dispatchEvent(new Event('input'));
+
+    fireTap(noteEl('b')?.querySelector('.note-body') as HTMLElement);
+    fireTap(noteEl('b')?.querySelector('.note-body') as HTMLElement);
+
+    expect(store.getNotes().find((n) => n.id === 'a')?.title).toBe('Edited A');
+    expect(noteEl('a')?.querySelector('.note-title-input')).toBeNull();
+    expect(noteEl('b')?.querySelector('.note-title-input')).not.toBeNull();
   });
 });
 

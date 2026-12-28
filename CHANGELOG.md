@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Clicking or tapping away from an active inline editor now saves the note
+  automatically without stealing focus from the clicked control. Invalid
+  drafts keep the editor open with their validation error.
+- Double-clicking (desktop) or double-tapping (mobile) a note's title or body
+  now enters inline edit mode, with `touch-action: manipulation` on `.note`
+  to prevent browser double-tap zoom.
+
 ## [0.3.5] - 2026-12-28
 
 ### Changed

@@ -26,7 +26,7 @@ export interface NoteActionsController {
   addNote: () => void;
   deleteNote: (note: Note) => void;
   clearCompleted: () => void;
-  toggleCompleted: (note: Note) => void;
+  toggleCompleted: (note: Note) => boolean;
   togglePinned: (note: Note) => void;
   cycleNoteColor: (note: Note) => void;
 }
@@ -67,6 +67,10 @@ export const createNoteActions = (deps: NoteActionsDeps): NoteActionsController 
     },
 
     deleteNote: (note: Note): void => {
+      if (editor.commit() === 'invalid') {
+        return;
+      }
+
       undo.capture([note]);
       const result = store.removeNote(note);
       if (!result.ok) {
@@ -96,15 +100,26 @@ export const createNoteActions = (deps: NoteActionsDeps): NoteActionsController 
       undo.show(`${formatNotesCount(completed.length)} cleared.`);
     },
 
-    toggleCompleted: (note: Note): void => {
+    toggleCompleted: (note: Note): boolean => {
+      if (editor.commit() === 'invalid') {
+        return false;
+      }
       applyChange(note, { completed: !note.completed });
+
+      return true;
     },
 
     togglePinned: (note: Note): void => {
+      if (editor.commit() === 'invalid') {
+        return;
+      }
       applyChange(note, { pinned: !note.pinned });
     },
 
     cycleNoteColor: (note: Note): void => {
+      if (editor.commit() === 'invalid') {
+        return;
+      }
       applyChange(note, { color: cycleColor(note.color) });
     },
   };
